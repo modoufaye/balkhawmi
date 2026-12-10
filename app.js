@@ -174,7 +174,7 @@ const DEFAULT_SETTINGS = {
   derniereSauvegarde: null,
   pinHash: '',
   styleAccueil: 'p1', // style « Lumineux » choisi pour l’application
-  styleChantiers: '',
+  styleChantiers: 'a', // « Cartes photo », choisi par Omar ('' = liste d’origine, 'a', 'b', 'c')
   styleActivite: 'b', // « Tickets » + graphique, choisi par Omar. Présentation de « Activité récente » ('' = origine, 'a', 'b', 'c') // présentation des « Chantiers en cours » de l’accueil ('' = liste d’origine, 'a', 'b', 'c')
 };
 
@@ -196,6 +196,7 @@ function normalize(data) {
 
 function migrerSettings(s) {
   if (s.entreprise === 'Omar Maçonnerie') s.entreprise = 'Balkhawmi'; // ancien nom par défaut
+  if (!s._choixChantiersPhoto) { s.styleChantiers = 'a'; s._choixChantiersPhoto = true; } // choix « Cartes photo »
   if (!s._choixActiviteTickets) { s.styleActivite = 'b'; s._choixActiviteTickets = true; } // choix « Tickets + graphique »
   return s;
 }
