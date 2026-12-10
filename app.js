@@ -2221,6 +2221,7 @@ function donneesDemo() {
     { id: 'demo-c1', nom: 'Villa M. Diop – Keur Massar', client: 'Moussa Diop', telephone: '77 123 45 67', adresse: 'Keur Massar, Dakar', statut: 'en_cours', dateDebut: j(-40), dateFin: j(80), montant: '', notes: 'Clé chez le gardien. Livraison sable par la rue derrière.' },
     { id: 'demo-c2', nom: 'Immeuble R+2 – Mme Ndiaye', client: 'Awa Ndiaye', telephone: '78 234 56 78', adresse: 'Rufisque, cité SOCABEG', statut: 'en_cours', dateDebut: j(-15), dateFin: j(150), montant: '', notes: '' },
     { id: 'demo-c3', nom: 'Clôture et portail – M. Sarr', client: 'Ousmane Sarr', telephone: '76 345 67 89', adresse: 'Pikine Icotaf', statut: 'termine', dateDebut: j(-75), dateFin: j(-50), montant: '1850000', notes: '' },
+    { id: 'demo-c5', nom: 'Villa R+1 – M. Gueye', client: 'Abdoulaye Gueye', telephone: '77 654 32 10', adresse: 'Saly, Mbour', statut: 'en_cours', dateDebut: j(-60), dateFin: j(30), montant: '12500000', notes: 'Dalle du 1er étage coulée. Prévoir les escaliers.' },
     { id: 'demo-c4', nom: 'Extension maison – Famille Ba', client: 'Mamadou Ba', telephone: '70 456 78 90', adresse: 'Guédiawaye', statut: 'prevu', dateDebut: j(20), dateFin: j(70), montant: '', notes: 'Attente du permis.' },
   ];
   const mentions = DEFAULT_SETTINGS.mentions;
@@ -2250,6 +2251,10 @@ function donneesDemo() {
     P('demo-s5', 'sortie', 1250000, j(-13), 'demo-c2', 'Virement', '200 sacs ciment + fer'),
     P('demo-s6', 'sortie', 60000, j(-10), 'demo-c2', 'Espèces', 'Transport matériaux', { categorie: 'Transport' }),
     P('demo-s7', 'sortie', 420000, j(-70), 'demo-c3', 'Espèces', 'Agglos et ciment clôture'),
+    P('demo-p6', 'entree', 5000000, j(-58), 'demo-c5', 'Virement', 'Avance au démarrage'),
+    P('demo-p7', 'entree', 3000000, j(-21), 'demo-c5', 'Wave', '2e tranche (dalle)'),
+    P('demo-s9', 'sortie', 1650000, j(-55), 'demo-c5', 'Virement', 'Ciment, fer et agglos'),
+    P('demo-s10', 'sortie', 380000, j(-24), 'demo-c5', 'Espèces', 'Coffrage et étais dalle', { categorie: 'Location matériel' }),
     P('demo-s8', 'sortie', 350000, j(-55), 'demo-c3', 'Espèces', 'Équipe clôture (forfait)', { categorie: "Main-d'œuvre" }),
   ];
   const ouvriers = [
