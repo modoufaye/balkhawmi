@@ -1258,10 +1258,10 @@ function viewChantiers(params = new URLSearchParams()) {
       <div class="ch-total-bar"><span style="width:${pctTot}%"></span></div>
       <div class="ch-total-sub"><span><i class="g"></i>Encaissé <b>${money(tot.e)}</b></span><span>${pctTot}% encaissé</span><span><i class="o"></i>Reste <b>${money(tot.r)}</b></span></div>
     </div>` : '';
-  const barre = apercu !== null ? `<div class="pv-switch chx-switch">
+  const barre = apercu !== null || !state.settings.styleListeChantiers ? `<div class="pv-switch chx-switch">
       <div class="pv-tabs">${STYLES_LISTE_CHANTIERS.map((p, i) => `<a href="#/chantiers?style=${p.id}" class="${p.id === style ? 'on' : ''}"><b>${i + 1}</b>${p.nom}</a>`).join('')}</div>
-      <div class="pv-choose"><small>${P ? P.desc : 'Liste d’origine'}</small>
-        ${(state.settings.styleListeChantiers || '') === style ? `<span class="pv-chosen">✓ Présentation actuelle</span>` : `<button class="btn primary small" id="choisirStyle">Choisir celle-ci</button>`}
+      <div class="pv-choose"><small>${P ? P.desc : '👆 Touchez 1, 2 ou 3 pour voir les nouvelles présentations de cette page.'}</small>
+        ${!P ? '' : (state.settings.styleListeChantiers || '') === style ? `<span class="pv-chosen">✓ Présentation actuelle</span>` : `<button class="btn primary small" id="choisirStyle">Choisir celle-ci</button>`}
         ${state.settings.styleListeChantiers ? `<button class="btn small" id="resetStyle">Liste d’origine</button>` : ''}
       </div></div>` : '';
   const bindBarre = (root) => {

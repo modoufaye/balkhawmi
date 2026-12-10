@@ -2,9 +2,9 @@
    Stratégie « réseau d'abord » : avec internet on prend toujours la dernière version,
    sans internet (ou réseau trop lent) on utilise la copie enregistrée.
    Pensez à changer CACHE à chaque mise à jour des fichiers. */
-const CACHE = 'omar-chantiers-v58';
+const CACHE = 'omar-chantiers-v59';
 const ASSETS = [
-  './', './index.html', './styles.css?v=58', './app.js?v=58', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=59', './app.js?v=59', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 
