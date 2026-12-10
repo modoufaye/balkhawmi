@@ -1552,3 +1552,4 @@ a.cha-card { color: #fff; }
 .cl-gallery { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .cha-foot b { white-space: nowrap; }
 .cl-gallery { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); } @media (max-width: 900px) { .cl-gallery { grid-template-columns: 1fr; } }
+.cl-style-link { display: inline-flex; margin: 0 0 12px; padding: 8px 14px; border-radius: 99px; background: #fff7ed; color: #c2410c; font-weight: 700; font-size: .88rem; text-decoration: none; border: 1px solid #fed7aa; }
