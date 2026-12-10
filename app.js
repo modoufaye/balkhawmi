@@ -175,6 +175,7 @@ const DEFAULT_SETTINGS = {
   pinHash: '',
   styleAccueil: 'p1', // style « Lumineux » choisi pour l’application
   styleChantiers: 'a', // « Cartes photo », choisi par Omar ('' = liste d’origine, 'a', 'b', 'c')
+  styleListeChantiers: '', // page Chantiers : '' = liste d’origine, 'a' cartes photo, 'b' tableau, 'c' colonnes par statut
   styleActivite: 'b', // « Tickets » + graphique, choisi par Omar. Présentation de « Activité récente » ('' = origine, 'a', 'b', 'c') // présentation des « Chantiers en cours » de l’accueil ('' = liste d’origine, 'a', 'b', 'c')
 };
 
@@ -329,7 +330,7 @@ function filterableList(o) {
       <div class="chips">${o.chips.map(([v, l]) => `<button class="chip ${f.filter === v ? 'active' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
     </div>
     <div class="summary" id="summary"></div>
-    <div id="list" class="${o.listClass || (o.rows ? 'rows' : 'list')}"></div>`;
+    ${o.listHead || ''}<div id="list" class="${o.listClass || (o.rows ? 'rows' : 'list')}"></div>`;
   const bind = (root) => {
     const draw = () => {
       const q = f.q.trim().toLowerCase();
@@ -338,6 +339,7 @@ function filterableList(o) {
       list.className = items.length ? (o.listClass || (o.rows ? 'rows' : 'list')) : 'list';
       list.innerHTML = items.length ? items.map(o.render).join('') : `<p class="empty">${o.empty}</p>`;
       $('#summary', root).innerHTML = o.summary && items.length ? o.summary(items) : '';
+      o.afterDraw?.(root, items);
     };
     $('.search', root).addEventListener('input', (e) => { f.q = e.target.value; draw(); });
     $$('.chip', root).forEach((b) => b.addEventListener('click', () => {
@@ -1196,29 +1198,112 @@ function siteCard(c, { statut = false } = {}) {
   </a>`;
 }
 
-function viewChantiers() {
-  const actifs = state.chantiers.filter((c) => c.statut !== 'suspendu');
-  const stats = actifs.map(chantierStats);
-  const nbEnCours = state.chantiers.filter((c) => c.statut === 'en_cours').length;
-  const nbPrevus = state.chantiers.filter((c) => c.statut === 'prevu').length;
-  const encaisse = stats.reduce((t, x) => t + x.encaisse, 0);
-  const reste = stats.reduce((t, x) => t + x.reste, 0);
-  const marche = stats.reduce((t, x) => t + x.contrat, 0);
-  const pct = marche ? Math.min(100, Math.round((encaisse / marche) * 100)) : 0;
+const STYLES_LISTE_CHANTIERS = [
+  { id: 'a', nom: 'Galerie photo', desc: 'Grandes cartes avec la dernière photo du chantier en fond.' },
+  { id: 'b', nom: 'Tableau', desc: 'Une ligne par chantier : avancement, total, reçu, reste, fin.' },
+  { id: 'c', nom: 'Colonnes par statut', desc: 'Prévus, en cours, terminés, suspendus : chaque statut dans sa colonne.' },
+];
+const COUL_STATUT = { prevu: '#7c3aed', en_cours: '#2563eb', termine: '#16a34a', suspendu: '#dc2626' };
+
+function carteChantierPhoto(c, i) {
+  const st = chantierStats(c), dl = infoDelai(c), img = derniereImage(c.id);
+  return `<a class="cha-card hue-${i % 4}${c.statut === 'termine' ? ' is-done' : ''}" href="#/chantiers/${c.id}"${img ? ` data-cover="${img.id}"` : ''}>
+    <span class="cha-cover"><span class="cha-mono">${initiales(c.nom)}</span></span>
+    <span class="cha-top"><span class="cha-pills"><span class="cha-pill st" style="--s:${COUL_STATUT[c.statut] || '#64748b'}"><i></i>${STATUTS_CHANTIER[c.statut] || c.statut}</span>${c.statut === 'en_cours' || c.statut === 'prevu' ? `<span class="cha-pill">${icon('calendar')}${dl.label}</span>` : ''}</span><span class="cha-pct">${st.pct}<small>%</small></span></span>
+    <span class="cha-body"><strong>${esc(c.nom)}</strong><small>${esc(c.client || '')}${c.adresse ? ' · ' + esc(c.adresse) : ''}</small>
+      <span class="cha-bar"><span style="width:${st.pct}%"></span></span>
+      <span class="cha-foot"><span>Reçu <b>${montantAdapte(st.encaisse)}</b></span><span class="cha-tot">Montant total <b>${montantAdapte(st.contrat)}</b></span><span>Reste <b>${montantAdapte(st.reste)}</b></span></span></span>
+  </a>`;
+}
+
+function ligneTableauChantier(c) {
+  const st = chantierStats(c), dl = infoDelai(c);
+  return `<a class="clt-row" href="#/chantiers/${c.id}">
+    <span class="clt-name"><span class="clt-av" style="--s:${COUL_STATUT[c.statut] || '#64748b'}">${initiales(c.nom)}</span><span><strong>${esc(c.nom)}</strong><small>${esc(c.client || '—')}${c.adresse ? ' · ' + esc(c.adresse) : ''}</small></span></span>
+    <span class="clt-st">${badge(c.statut, STATUTS_CHANTIER[c.statut] || c.statut)}</span>
+    <span class="clt-prog"><span class="clt-bar"><span style="width:${st.pct}%"></span></span><b>${st.pct}%</b></span>
+    <span class="clt-num" data-l="Total">${montantAdapte(st.contrat)}</span>
+    <span class="clt-num in" data-l="Reçu">${montantAdapte(st.encaisse)}</span>
+    <span class="clt-num out" data-l="Reste">${!st.contrat ? '—' : st.reste ? montantAdapte(st.reste) : '<em>Payé ✓</em>'}</span>
+    <span class="clt-end${dl.retard && c.statut !== 'termine' ? ' late' : ''}" data-l="Fin">${c.dateFin ? fmtDate(c.dateFin) : '—'}${(c.statut === 'en_cours' || c.statut === 'prevu') && c.dateFin ? `<small>${dl.label}</small>` : ''}</span>
+  </a>`;
+}
+
+function miniCarteKanban(c) {
+  const st = chantierStats(c), dl = infoDelai(c);
+  return `<a class="clk-card" href="#/chantiers/${c.id}">
+    <strong>${esc(c.nom)}</strong><small>${esc(c.client || '—')}</small>
+    <span class="clk-bar"><span style="width:${st.pct}%"></span></span>
+    <span class="clk-foot"><span>${st.pct}% reçu</span><b>${montantAdapte(st.contrat)}</b></span>
+    ${(c.statut === 'en_cours' || c.statut === 'prevu') && c.dateFin ? `<span class="clk-days${dl.retard ? ' late' : ''}">${icon('calendar')}${dl.label}</span>` : ''}
+  </a>`;
+}
+
+function viewChantiers(params = new URLSearchParams()) {
+  const apercu = params.get('style');
+  const style = apercu ?? state.settings.styleListeChantiers ?? '';
+  const P = STYLES_LISTE_CHANTIERS.find((x) => x.id === style);
   const count = (f) => state.chantiers.filter((c) => f === 'tous' || (f === 'actifs' ? c.statut === 'en_cours' || c.statut === 'prevu' : c.statut === f)).length;
   const chips = [['actifs', 'Actifs'], ['en_cours', 'En cours'], ['prevu', 'Prévus'], ['termine', 'Terminés'], ['suspendu', 'Suspendus'], ['tous', 'Tous']]
     .map(([v, l]) => [v, `${l} <span class="chip-n">${count(v)}</span>`]);
+  const tri = () => [...state.chantiers].sort((a, b) => (b.dateDebut || '').localeCompare(a.dateDebut || ''));
+  const texte = (c) => [c.nom, c.client, c.adresse, c.telephone].join(' ');
+  const vide = state.chantiers.length ? 'Aucun chantier ne correspond.' : `Aucun chantier pour l’instant.<br><br><a class="btn primary" href="#/chantiers/new">Créer mon premier chantier</a>`;
+
+  // Bandeau total (styles a, b, c)
+  const tot = state.chantiers.filter((c) => c.statut !== 'suspendu').map(chantierStats).reduce((t, x) => ({ m: t.m + x.contrat, e: t.e + x.encaisse, r: t.r + x.reste }), { m: 0, e: 0, r: 0 });
+  const pctTot = tot.m ? Math.min(100, Math.round((tot.e / tot.m) * 100)) : 0;
+  const bandeau = P && state.chantiers.length ? `<div class="ch-total cl-total">
+      <div class="ch-total-main"><span>Montant total des marchés</span><strong>${money(tot.m)}</strong></div>
+      <div class="ch-total-bar"><span style="width:${pctTot}%"></span></div>
+      <div class="ch-total-sub"><span><i class="g"></i>Encaissé <b>${money(tot.e)}</b></span><span>${pctTot}% encaissé</span><span><i class="o"></i>Reste <b>${money(tot.r)}</b></span></div>
+    </div>` : '';
+  const barre = apercu !== null ? `<div class="pv-switch chx-switch">
+      <div class="pv-tabs">${STYLES_LISTE_CHANTIERS.map((p, i) => `<a href="#/chantiers?style=${p.id}" class="${p.id === style ? 'on' : ''}"><b>${i + 1}</b>${p.nom}</a>`).join('')}</div>
+      <div class="pv-choose"><small>${P ? P.desc : 'Liste d’origine'}</small>
+        ${(state.settings.styleListeChantiers || '') === style ? `<span class="pv-chosen">✓ Présentation actuelle</span>` : `<button class="btn primary small" id="choisirStyle">Choisir celle-ci</button>`}
+        ${state.settings.styleListeChantiers ? `<button class="btn small" id="resetStyle">Liste d’origine</button>` : ''}
+      </div></div>` : '';
+  const bindBarre = (root) => {
+    $('#choisirStyle', root)?.addEventListener('click', async () => { state.settings.styleListeChantiers = style; await save(); toast(`« ${P ? P.nom : 'Liste d’origine'} » choisie`); go('#/chantiers'); });
+    $('#resetStyle', root)?.addEventListener('click', async () => { state.settings.styleListeChantiers = ''; await save(); toast('Liste d’origine rétablie'); go('#/chantiers'); });
+  };
+  const fab = `<a class="fab no-print" href="#/chantiers/new" aria-label="Nouveau chantier">${icon('plus')}</a>`;
+  const base = { title: 'Chantiers', wide: !!P, shellClass: P ? 'cl-' + style : '' };
+
+  if (style === 'c') {
+    const f = (ui.chantiersK ??= { q: '' });
+    const cols = [['prevu', 'Prévus'], ['en_cours', 'En cours'], ['termine', 'Terminés'], ['suspendu', 'Suspendus']];
+    return { ...base,
+      html: `${barre}${bandeau}<div class="toolbar no-print"><div class="search-wrap">${icon('search')}<input type="search" class="search" placeholder="Chantier, client, quartier…" value="${esc(f.q)}"></div></div><div class="clk-board" id="board"></div>${fab}`,
+      bind(root) {
+        bindBarre(root);
+        const draw = () => {
+          const q = f.q.trim().toLowerCase();
+          const items = tri().filter((c) => !q || texte(c).toLowerCase().includes(q));
+          $('#board', root).innerHTML = cols.map(([v, l]) => { const arr = items.filter((c) => c.statut === v); return `<section class="clk-col" style="--s:${COUL_STATUT[v]}">
+            <header><i></i><h3>${l}</h3><span>${arr.length}</span></header>
+            <div class="clk-list">${arr.map(miniCarteKanban).join('') || '<p class="clk-empty">Aucun</p>'}</div>
+            ${v === 'prevu' || v === 'en_cours' ? `<a class="clk-add" href="#/chantiers/new">${icon('plus')}Ajouter</a>` : ''}</section>`; }).join('');
+        };
+        $('.search', root).addEventListener('input', (e) => { f.q = e.target.value; draw(); });
+        draw();
+      } };
+  }
 
   const l = filterableList({
-    key: 'chantiers', chips, listClass: 'site-list',
+    key: 'chantiers', chips,
+    listClass: style === 'a' ? 'cl-gallery' : style === 'b' ? 'clt-body' : 'site-list',
+    listHead: style === 'b' ? `<div class="clt-head"><span>Chantier</span><span>Statut</span><span>Avancement</span><span>Total</span><span>Reçu</span><span>Reste</span><span>Fin</span></div>` : '',
     placeholder: 'Chantier, client, quartier…',
-    items: () => [...state.chantiers].sort((a, b) => (b.dateDebut || '').localeCompare(a.dateDebut || '')),
+    items: tri,
     match: (c, f) => f === 'tous' || (f === 'actifs' ? c.statut === 'en_cours' || c.statut === 'prevu' : c.statut === f),
-    text: (c) => [c.nom, c.client, c.adresse, c.telephone].join(' '),
-    render: (c) => siteCard(c, { statut: true }),
-    empty: state.chantiers.length ? 'Aucun chantier ne correspond.' : `Aucun chantier pour l’instant.<br><br><a class="btn primary" href="#/chantiers/new">Créer mon premier chantier</a>`,
+    text: texte,
+    render: style === 'a' ? (() => { let i = 0; return (c) => carteChantierPhoto(c, i++); })() : style === 'b' ? ligneTableauChantier : (c) => siteCard(c, { statut: true }),
+    afterDraw: style === 'a' ? (root) => bindCouvertures(root) : null,
+    empty: vide,
   });
-  return { title: 'Chantiers', html: l.html + `<a class="fab no-print" href="#/chantiers/new" aria-label="Nouveau chantier">${icon('plus')}</a>`, bind: l.bind };
+  return { ...base, html: barre + bandeau + l.html + fab, bind(root) { bindBarre(root); l.bind(root); } };
 }
 
 function viewChantier(id) {
@@ -2139,6 +2224,7 @@ function viewReglages() {
       <a class="btn block" href="#/propositions?v=1">🎨 Style de l’accueil (Lumineux, Sombre, Bento)</a>
       <a class="btn block" href="#/choix-chantiers?v=a" style="margin-top:8px">🏗️ Présentation des chantiers en cours (3 choix)</a>
       <a class="btn block" href="#/choix-activite?v=a" style="margin-top:8px">🧾 Présentation de l’activité récente (3 choix)</a>
+      <a class="btn block" href="#/chantiers?style=a" style="margin-top:8px">🗂️ Présentation de la page Chantiers (3 choix)</a>
       <a class="btn block" href="#/demo">🧪 Charger les données d'exemple</a>
     </div>
 
@@ -2480,7 +2566,7 @@ function notFound() {
 const ID = '([\\w-]+)';
 const ROUTES = [
   [/^$/, () => viewDashboard()],
-  [/^chantiers$/, () => viewChantiers()],
+  [/^chantiers$/, (m, p) => viewChantiers(p)],
   [/^chantiers\/new$/, () => formChantier(null)],
   [new RegExp(`^chantiers/${ID}/edit$`), (m) => formChantier(m[1])],
   [new RegExp(`^chantiers/${ID}$`), (m) => viewChantier(m[1])],
